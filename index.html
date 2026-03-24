@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuestChat | Gamified Community</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #1a1a2e;
+            --panel-dark: #16213e;
+            --sidebar-dark: #0f172a;
+            --accent: #7c3aed;
+            --accent-hover: #6d28d9;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --xp-bar: #3b82f6;
+            --guild-coin: #fbbf24;
+            
+            --font-main: 'Inter', sans-serif;
+            --font-display: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scrollbar-width: thin;
+            scrollbar-color: var(--text-muted) transparent;
+        }
+
+        *::-webkit-scrollbar {
+            width: 6px;
+        }
+        *::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        *::-webkit-scrollbar-thumb {
+            background-color: var(--text-muted);
+            border-radius: 20px;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* Layout Grid */
+        .app-container {
+            display: grid;
+            grid-template-columns: 72px 240px 1fr 280px;
+            width: 100%;
+            height: 100%;
+        }
+
+        @media (max-width: 1024px) {
+            .app-container {
+                grid-template-columns: 72px 200px 1fr;
+            }
+            .members-sidebar {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                grid-template-columns: 72px 1fr;
+            }
+            .channels-sidebar {
+                display: none;
+            }
+        }
+
+        /* Server Sidebar */
+        .server-sidebar {
+            background-color: var(--sidebar-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px 0;
+            gap: 8px;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .server-icon {
+            width: 48px;
+            height: 48px;
+            background-color: var(--panel-dark);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            color: var(--text-secondary);
+            font-weight: 700;
+        }
+
+        .server-icon:hover, .server-icon.active {
+            border-radius: 16px;
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .server-icon.active::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            width: 4px;
+            height: 40px;
+            background-color: white;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .server-separator {
+            width: 32px;
+            height: 2px;
+            background-color: rgba(255, 255, 255, 0.1);
+            margin: 4px 0;
+        }
+
+        /* Channels Sidebar */
+        .channels-sidebar {
+            background-color: var(--panel-dark);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-header {
+            height: 48px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .channel-list {
+            flex: 1;
+            padding: 16px 8px;
+            overflow-y: auto;
+        }
+
+        .channel-category {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin: 16px 8px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .channel-item {
+            display: flex;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            margin-bottom: 2px;
+            transition: all 0.1s ease;
+        }
+
+        .channel-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        .channel-item.active {
+            background-color: rgba(124, 58, 237, 0.2);
+            color: white;
+        }
+
+        .channel-item i {
+            margin-right: 8px;
+            font-size: 16px;
+            opacity: 0.6;
+        }
+
+        /* User Profile in Sidebar */
+        .user-panel {
+            background-color: rgba(0, 0, 0, 0.2);
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-avatar-small {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--success);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            border: 2px solid var(--panel-dark);
+        }
+
+        .user-info-small {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-name-small {
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-tag-small {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Main Chat Area */
+        .main-chat {
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-dark);
+            position: relative;
+        }
+
+        .chat-header {
+            height: 48px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+
+        .channel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 16px;
+            color: var(--text-secondary);
+        }
+
+        .header-actions i {
+            cursor: pointer;
+        }
+
+        .header-actions i:hover {
+            color: var(--text-primary);
+        }
+
+        /* Quest Banner */
+        .quest-banner {
+            background: linear-gradient(90deg, #4c1d95 0%, #7c3aed 100%);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .quest-banner::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1));
+            transform: skewX(-20deg);
+        }
+
+        .quest-icon-circle {
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .quest-info {
+            flex: 1;
+        }
+
+        .quest-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 1px;
+            opacity: 0.8;
+            margin-bottom: 2px;
+        }
+
+        .quest-name {
+            font-weight: 700;
+            font-size: 14px;
+            font-family: var(--font-display);
+        }
+
+        .quest-progress-container {
+            width: 150px;
+        }
+
+        .progress-bar-bg {
+            height: 8px;
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: white;
+            width: 40%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 10px;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        /* Messages Area */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            display: flex;
+            gap: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            position: relative;
+            border: 2px solid transparent;
+        }
+
+        .message-content {
+            flex: 1;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .message-username {
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .message-username:hover {
+            text-decoration: underline;
+        }
+
+        .rank-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+            font-weight: 700;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .message-text {
+            line-height: 1.5;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .message-reactions {
+            display: flex;
+            gap: 4px;
+            margin-top: 8px;
+        }
+
+        .reaction {
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid transparent;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+
+        .reaction:hover {
+            border-color: var(--accent);
+        }
+
+        .reaction.active {
+            background-color: rgba(124, 58, 237, 0.15);
+            border-color: var(--accent);
+        }
+
+        /* Chat Input */
+        .chat-input-container {
+            padding: 0 20px 24px;
+        }
+
+        .chat-input-wrapper {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 15px;
+            outline: none;
+            padding: 4px 0;
+        }
+
+        .chat-input-actions {
+            display: flex;
+            gap: 16px;
+            color: var(--text-secondary);
+        }
+
+        .chat-input-actions i {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .chat-input-actions i:hover {
+            color: var(--text-primary);
+        }
+
+        /* Members Sidebar */
+        .members-sidebar {
+            background-color: var(--panel-dark);
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            padding: 16px 8px;
+            overflow-y: auto;
+        }
+
+        .member-category {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin: 16px 8px 8px;
+        }
+
+        .member-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .member-card:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .member-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            position: relative;
+            border: 2px solid transparent;
+        }
+
+        .member-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .member-name {
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .member-rank-title {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+        }
+
+        .member-xp-container {
+            margin-top: 4px;
+            width: 100%;
+        }
+
+        .member-xp-bar-bg {
+            height: 4px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .member-xp-bar-fill {
+            height: 100%;
+            background-color: var(--xp-bar);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* Top Bar / Stats */
+        .top-stats-bar {
+            position: absolute;
+            top: 12px;
+            right: 20px;
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .stat-pill {
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .coin-icon { color: var(--guild-coin); }
+        .xp-icon { color: var(--xp-bar); }
+
+        /* Quest Panel Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .quest-panel {
+            width: 450px;
+            max-width: 90%;
+            background-color: var(--panel-dark);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            animation: modalIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes modalIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .quest-panel-header {
+            padding: 20px;
+            background-color: rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .quest-panel-title {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .close-modal {
+            cursor: pointer;
+            font-size: 20px;
+            opacity: 0.6;
+        }
+
+        .close-modal:hover { opacity: 1; }
+
+        .quest-tabs {
+            display: flex;
+            padding: 0 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .quest-tab {
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .quest-tab.active {
+            color: var(--accent);
+        }
+
+        .quest-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--accent);
+        }
+
+        .quest-scroll {
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .quest-card {
+            background-color: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .quest-card.completed {
+            opacity: 0.7;
+            border-color: var(--success);
+        }
+
+        .quest-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .quest-card-info h4 {
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .quest-card-info p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .quest-reward {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--guild-coin);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .quest-card-progress {
+            margin-top: 4px;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 2000;
+        }
+
+        .toast {
+            background-color: var(--panel-dark);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 4px solid var(--accent);
+            transform: translateX(120%);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            min-width: 250px;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.xp { border-color: var(--xp-bar); }
+        .toast.coin { border-color: var(--guild-coin); }
+        .toast.success { border-color: var(--success); }
+
+        /* Level Up Modal */
+        .level-up-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(124, 58, 237, 0.2);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            backdrop-filter: blur(10px);
+        }
+
+        .level-up-card {
+            text-align: center;
+            animation: levelUpPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes levelUpPop {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .level-up-number {
+            font-size: 120px;
+            font-weight: 900;
+            font-family: var(--font-display);
+            background: linear-gradient(to bottom, #fff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 20px rgba(124, 58, 237, 0.5));
+        }
+
+        .level-up-text {
+            font-size: 24px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            color: white;
+        }
+
+        .level-up-title {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        /* Rank Colors */
+        .rank-newcomer { border-color: #94a3b8; color: #94a3b8; }
+        .rank-explorer { border-color: #10b981; color: #10b981; }
+        .rank-veteran { border-color: #3b82f6; color: #3b82f6; }
+        .rank-legend { border-color: #f59e0b; color: #f59e0b; }
+
+        .avatar-newcomer { border-color: #94a3b8; }
+        .avatar-explorer { border-color: #10b981; }
+        .avatar-veteran { border-color: #3b82f6; }
+        .avatar-legend { border-color: #f59e0b; }
+
+        /* Confetti effect placeholder */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--accent);
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Server Sidebar -->
+        <aside class="server-sidebar" id="server-sidebar">
+            <div class="server-icon active" title="QuestChat HQ" data-id="hq">QC</div>
+            <div class="server-separator"></div>
+            <div class="server-icon" title="Gaming Guild" data-id="gaming">GG</div>
+            <div class="server-icon" title="Dev Dungeon" data-id="dev">DD</div>
+            <div class="server-icon" title="Add Server"><i class="fa-solid fa-plus"></i></div>
+        </aside>
+
+        <!-- Channels Sidebar -->
+        <aside class="channels-sidebar">
+            <div class="sidebar-header">
+                <span id="current-server-name">QuestChat HQ</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+            <div class="channel-list" id="channel-list">
+                <!-- Channels will be injected here -->
+            </div>
+            <div class="user-panel">
+                <div class="user-avatar-small" id="user-avatar-current">
+                    <span id="user-initials">ME</span>
+                    <div class="status-dot"></div>
+                </div>
+                <div class="user-info-small">
+                    <div class="user-name-small" id="user-name-current">QuestMaster</div>
+                    <div class="user-tag-small" id="user-rank-current">Veteran</div>
+                </div>
+                <div class="header-actions">
+                    <i class="fa-solid fa-microphone"></i>
+                    <i class="fa-solid fa-headphones"></i>
+                    <i class="fa-solid fa-gear"></i>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="main-chat">
+            <div class="top-stats-bar">
+                <div class="stat-pill">
+                    <i class="fa-solid fa-coins coin-icon"></i>
+                    <span id="user-coins">1,250</span>
+                </div>
+                <div class="stat-pill">
+                    <i class="fa-solid fa-bolt xp-icon"></i>
+                    <span id="user-level-display">LVL 24</span>
+                </div>
+                <div class="stat-pill" style="cursor: pointer;" id="quest-toggle-btn">
+                    <i class="fa-solid fa-scroll"></i>
+                    <span>Quests</span>
+                </div>
+            </div>
+
+            <header class="chat-header">
+                <div class="channel-title">
+                    <i class="fa-solid fa-hashtag text-muted"></i>
+                    <span id="current-channel-name">general</span>
+                </div>
+                <div class="header-actions">
+                    <i class="fa-solid fa-thumbtack" title="Pinned Quests"></i>
+                    <i class="fa-solid fa-users" title="Member List"></i>
+                    <div class="chat-input-wrapper" style="padding: 4px 12px; margin-left: 10px;">
+                        <i class="fa-solid fa-magnifying-glass" style="font-size: 12px;"></i>
+                        <input type="text" placeholder="Search" style="background:none; border:none; color:white; font-size: 12px; outline:none; width: 100px;">
+                    </div>
+                </div>
+            </header>
+
+            <!-- Active Quest Banner -->
+            <div class="quest-banner" id="active-quest-banner">
+                <div class="quest-icon-circle">
+                    <i class="fa-solid fa-message"></i>
+                </div>
+                <div class="quest-info">
+                    <div class="quest-label">Active Community Quest</div>
+                    <div class="quest-name" id="banner-quest-name">The Great Conversation</div>
+                </div>
+                <div class="quest-progress-container">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="banner-quest-progress-bar" style="width: 65%;"></div>
+                    </div>
+                    <div class="progress-text" id="banner-quest-progress-text">650 / 1000 Messages</div>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div class="messages-container" id="messages-container">
+                <!-- Messages will be injected here -->
+            </div>
+
+            <!-- Chat Input -->
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <i class="fa-solid fa-circle-plus"></i>
+                    <input type="text" class="chat-input" id="chat-input" placeholder="Message #general">
+                    <div class="chat-input-actions">
+                        <i class="fa-solid fa-gift"></i>
+                        <i class="fa-solid fa-face-smile"></i>
+                        <i class="fa-solid fa-paper-plane" id="send-btn"></i>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Members Sidebar -->
+        <aside class="members-sidebar" id="members-sidebar">
+            <!-- Members will be injected here -->
+        </aside>
+    </div>
+
+    <!-- Quest Modal -->
+    <div class="modal-overlay" id="quest-modal">
+        <div class="quest-panel">
+            <div class="quest-panel-header">
+                <div class="quest-panel-title">
+                    <i class="fa-solid fa-scroll var(--accent)"></i>
+                    Quest Log
+                </div>
+                <i class="fa-solid fa-xmark close-modal" id="close-quest-modal"></i>
+            </div>
+            <div class="quest-tabs">
+                <div class="quest-tab active" data-tab="active">Active</div>
+                <div class="quest-tab" data-tab="completed">Completed</div>
+                <div class="quest-tab" data-tab="upcoming">Upcoming</div>
+            </div>
+            <div class="quest-scroll" id="quest-list-container">
+                <!-- Quests will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Up Modal -->
+    <div class="level-up-overlay" id="level-up-modal">
+        <div class="level-up-card">
+            <div class="level-up-number" id="level-up-val">25</div>
+            <div class="level-up-text">Level Up!</div>
+            <div class="level-up-title" id="level-up-title-val">Veteran</div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // --- Data Definitions ---
+        const state = {
+            currentUser: {
+                name: "QuestMaster",
+                tag: "0001",
+                level: 24,
+                xp: 1850,
+                coins: 1250,
+                messagesSent: 0,
+                reactionsGiven: 0,
+                channelsSwitched: 0
+            },
+            currentServer: "hq",
+            currentChannel: "general",
+            servers: {
+                hq: {
+                    name: "QuestChat HQ",
+                    channels: [
+                        { id: "general", name: "general", category: "Text Channels" },
+                        { id: "quests", name: "quests-board", category: "Text Channels" },
+                        { id: "lounge", name: "the-lounge", category: "Community" },
+                        { id: "announcements", name: "announcements", category: "Community" }
+                    ]
+                },
+                gaming: {
+                    name: "Gaming Guild",
+                    channels: [
+                        { id: "lobby", name: "lobby", category: "Main" },
+                        { id: "rpg", name: "rpg-raids", category: "Games" },
+                        { id: "fps", name: "fps-arena", category: "Games" },
+                        { id: "clips", name: "epic-clips", category: "Media" }
+                    ]
+                },
+                dev: {
+                    name: "Dev Dungeon",
+                    channels: [
+                        { id: "code", name: "code-help", category: "Development" },
+                        { id: "showcase", name: "showcase", category: "Development" },
+                        { id: "bugs", name: "bug-reports", category: "System" },
+                        { id: "git", name: "git-commits", category: "System" }
+                    ]
+                }
+            },
+            members: [
+                { name: "DragonSlayer", level: 42, status: "online", color: "#ef4444" },
+                { name: "CodeWiz", level: 31, status: "online", color: "#3b82f6" },
+                { name: "PixelArt", level: 18, status: "online", color: "#10b981" },
+                { name: "NoobMaster", level: 3, status: "online", color: "#94a3b8" },
+                { name: "QuestBot", level: 99, status: "online", color: "#7c3aed" },
+                { name: "Shadow", level: 22, status: "idle", color: "#64748b" },
+                { name: "LootGoblin", level: 12, status: "dnd", color: "#f59e0b" },
+                { name: "CyberPunk", level: 7, status: "offline", color: "#ec4899" }
+            ],
+            messages: {
+                general: [
+                    { user: "DragonSlayer", text: "Has anyone completed the 'Dragon Raid' quest yet?", time: "10:24 AM", reactions: { "🔥": 3, "⚔️": 2 } },
+                    { user: "CodeWiz", text: "Almost there, just need 200 more XP!", time: "10:25 AM", reactions: { "🚀": 5 } },
+                    { user: "QuestBot", text: "New community quest started: 'The Great Conversation'. Reach 1000 messages to unlock double XP weekend!", time: "10:26 AM", reactions: {} },
+                    { user: "NoobMaster", text: "How do I get Guild Coins?", time: "10:28 AM", reactions: { "💰": 1 } },
+                    { user: "PixelArt", text: "Check the #quests-board, there are some easy ones there.", time: "10:30 AM", reactions: {} },
+                    { user: "LootGoblin", text: "I just found a rare item in the Gaming Guild server!", time: "10:32 AM", reactions: { "💎": 4, "😲": 2 } }
+                ]
+            },
+            quests: [
+                { id: 1, name: "Chatty Cathy", desc: "Send 5 messages in any channel", goal: 5, current: 0, reward: 100, status: "active", icon: "fa-message" },
+                { id: 2, name: "React Master", desc: "Add 3 reactions to messages", goal: 3, current: 0, reward: 50, status: "active", icon: "fa-face-smile" },
+                { id: 3, name: "World Traveler", desc: "Switch between 2 different channels", goal: 2, current: 0, reward: 75, status: "active", icon: "fa-map" },
+                { id: 4, name: "First Steps", desc: "Join your first server", goal: 1, current: 1, reward: 25, status: "completed", icon: "fa-door-open" },
+                { id: 5, name: "Profile Setup", desc: "Set your custom avatar", goal: 1, current: 1, reward: 50, status: "completed", icon: "fa-user-gear" },
+                { id: 6, name: "Legendary Status", desc: "Reach Level 50", goal: 50, current: 24, reward: 1000, status: "upcoming", icon: "fa-crown" }
+            ],
+            communityQuest: {
+                name: "The Great Conversation",
+                current: 650,
+                goal: 1000,
+                icon: "fa-comments"
+            }
+        };
+
+        // --- Utility Functions ---
+        function getRank(level) {
+            if (level <= 5) return { title: "Newcomer", class: "newcomer" };
+            if (level <= 15) return { title: "Explorer", class: "explorer" };
+            if (level <= 30) return { title: "Veteran", class: "veteran" };
+            return { title: "Legend", class: "legend" };
+        }
+
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+
+        // --- Rendering Functions ---
+        function renderChannels() {
+            const container = document.getElementById('channel-list');
+            const server = state.servers[state.currentServer];
+            document.getElementById('current-server-name').textContent = server.name;
+            
+            let html = '';
+            let currentCat = '';
+            
+            server.channels.forEach(ch => {
+                if (ch.category !== currentCat) {
+                    currentCat = ch.category;
+                    html += `<div class="channel-category"><span>${currentCat}</span><i class="fa-solid fa-plus"></i></div>`;
+                }
+                const activeClass = ch.id === state.currentChannel ? 'active' : '';
+                html += `
+                    <div class="channel-item ${activeClass}" onclick="switchChannel('${ch.id}')">
+                        <i class="fa-solid fa-hashtag"></i>
+                        <span>${ch.name}</span>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            document.getElementById('current-channel-name').textContent = state.currentChannel;
+            document.getElementById('chat-input').placeholder = `Message #${state.currentChannel}`;
+        }
+
+        function renderMembers() {
+            const container = document.getElementById('members-sidebar');
+            const online = state.members.filter(m => m.status !== 'offline');
+            const offline = state.members.filter(m => m.status === 'offline');
+            
+            let html = `<div class="member-category">Online — ${online.length}</div>`;
+            online.forEach(m => html += createMemberCard(m));
+            
+            html += `<div class="member-category">Offline — ${offline.length}</div>`;
+            offline.forEach(m => html += createMemberCard(m));
+            
+            container.innerHTML = html;
+        }
+
+        function createMemberCard(member) {
+            const rank = getRank(member.level);
+            const xpPercent = Math.floor(Math.random() * 90) + 5; // Random for demo
+            return `
+                <div class="member-card">
+                    <div class="member-avatar avatar-${rank.class}" style="background-color: ${member.color}">
+                        ${member.name.charAt(0)}
+                        <div class="status-dot" style="background-color: ${getStatusColor(member.status)}"></div>
+                    </div>
+                    <div class="member-info">
+                        <div class="member-name">
+                            ${member.name}
+                            <i class="fa-solid fa-shield-halved rank-${rank.class}" style="font-size: 10px;"></i>
+                        </div>
+                        <div class="member-rank-title">${rank.title} • LVL ${member.level}</div>
+                        <div class="member-xp-container">
+                            <div class="member-xp-bar-bg">
+                                <div class="member-xp-bar-fill" style="width: ${xpPercent}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getStatusColor(status) {
+            switch(status) {
+                case 'online': return 'var(--success)';
+                case 'idle': return 'var(--warning)';
+                case 'dnd': return 'var(--danger)';
+                default: return 'var(--text-muted)';
+            }
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('messages-container');
+            const msgs = state.messages[state.currentChannel] || [];
+            
+            container.innerHTML = msgs.map((msg, idx) => {
+                const isMe = msg.user === state.currentUser.name;
+                const member = state.members.find(m => m.name === msg.user) || { color: 'var(--accent)', level: state.currentUser.level };
+                const rank = getRank(isMe ? state.currentUser.level : member.level);
+                
+                let reactionsHtml = '';
+                for (const [emoji, count] of Object.entries(msg.reactions)) {
+                    reactionsHtml += `<div class="reaction" onclick="toggleReaction(${idx}, '${emoji}')">${emoji} <span>${count}</span></div>`;
+                }
+
+                return `
+                    <div class="message">
+                        <div class="message-avatar avatar-${rank.class}" style="background-color: ${isMe ? 'var(--accent)' : member.color}">
+                            ${msg.user.charAt(0)}
+                        </div>
+                        <div class="message-content">
+                            <div class="message-header">
+                                <span class="message-username" style="color: ${isMe ? 'var(--accent)' : member.color}">${msg.user}</span>
+                                <span class="rank-badge rank-${rank.class}">${rank.title}</span>
+                                <span class="message-time">${msg.time}</span>
+                            </div>
+                            <div class="message-text">${msg.text}</div>
+                            <div class="message-reactions">${reactionsHtml}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function renderQuests(tab = 'active') {
+            const container = document.getElementById('quest-list-container');
+            const filtered = state.quests.filter(q => q.status === tab);
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 40px 0;">No ${tab} quests found.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(q => {
+                const progress = Math.min(100, (q.current / q.goal) * 100);
+                return `
+                    <div class="quest-card ${q.status === 'completed' ? 'completed' : ''}">
+                        <div class="quest-card-top">
+                            <div class="quest-card-info">
+                                <h4><i class="fa-solid ${q.icon}" style="margin-right: 8px; color: var(--accent);"></i> ${q.name}</h4>
+                                <p>${q.desc}</p>
+                            </div>
+                            <div class="quest-reward">
+                                <i class="fa-solid fa-coins"></i> +${q.reward}
+                            </div>
+                        </div>
+                        ${q.status !== 'upcoming' ? `
+                        <div class="quest-card-progress">
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" style="width: ${progress}%; background-color: ${q.status === 'completed' ? 'var(--success)' : 'var(--xp-bar)'}"></div>
+                            </div>
+                            <div class="progress-text" style="color: ${q.status === 'completed' ? 'var(--success)' : 'var(--text-secondary)'}">
+                                ${q.status === 'completed' ? 'Completed!' : `${q.current} / ${q.goal}`}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            document.getElementById('user-coins').textContent = formatNumber(state.currentUser.coins);
+            document.getElementById('user-level-display').textContent = `LVL ${state.currentUser.level}`;
+            const rank = getRank(state.currentUser.level);
+            document.getElementById('user-rank-current').textContent = rank.title;
+            document.getElementById('user-avatar-current').className = `user-avatar-small avatar-${rank.class}`;
+            
+            // Update Community Quest Banner
+            const cq = state.communityQuest;
+            document.getElementById('banner-quest-name').textContent = cq.name;
+            const cqProgress = (cq.current / cq.goal) * 100;
+            document.getElementById('banner-quest-progress-bar').style.width = `${cqProgress}%`;
+            document.getElementById('banner-quest-progress-text').textContent = `${formatNumber(cq.current)} / ${formatNumber(cq.goal)} Messages`;
+        }
+
+        // --- Interaction Logic ---
+        function switchServer(serverId) {
+            state.currentServer = serverId;
+            state.currentChannel = state.servers[serverId].channels[0].id;
+            
+            // Update UI
+            document.querySelectorAll('.server-icon').forEach(icon => {
+                icon.classList.toggle('active', icon.dataset.id === serverId);
+            });
+            
+            renderChannels();
+            renderMessages();
+            showToast("Switched Server", `Welcome to ${state.servers[serverId].name}!`, "success");
+        }
+
+        function switchChannel(channelId) {
+            if (state.currentChannel === channelId) return;
+            state.currentChannel = channelId;
+            
+            // Track for quest
+            state.currentUser.channelsSwitched++;
+            updateQuestProgress(3, 1);
+
+            renderChannels();
+            renderMessages();
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            if (!state.messages[state.currentChannel]) {
+                state.messages[state.currentChannel] = [];
+            }
+
+            state.messages[state.currentChannel].push({
+                user: state.currentUser.name,
+                text: text,
+                time: timeStr,
+                reactions: {}
+            });
+
+            input.value = '';
+            renderMessages();
+
+            // Gamification logic
+            gainXP(10);
+            state.currentUser.messagesSent++;
+            updateQuestProgress(1, 1);
+            
+            // Update community quest
+            state.communityQuest.current++;
+            updateStats();
+        }
+
+        function gainXP(amount) {
+            state.currentUser.xp += amount;
+            const threshold = state.currentUser.level * 100;
+            
+            showToast("+10 XP", "Keep chatting to level up!", "xp");
+
+            if (state.currentUser.xp >= threshold) {
+                levelUp();
+            }
+        }
+
+        function levelUp() {
+            state.currentUser.level++;
+            state.currentUser.xp = 0;
+            state.currentUser.coins += 500;
+            
+            const rank = getRank(state.currentUser.level);
+            
+            // Show Modal
+            const modal = document.getElementById('level-up-modal');
+            document.getElementById('level-up-val').textContent = state.currentUser.level;
+            document.getElementById('level-up-title-val').textContent = rank.title;
+            modal.style.display = 'flex';
+            
+            // Confetti effect (simple)
+            for(let i=0; i<50; i++) createConfetti();
+
+            setTimeout(() => {
+                modal.style.display = 'none';
+                showToast("Level Up!", `You reached Level ${state.currentUser.level}!`, "success");
+                updateStats();
+                renderMembers();
+            }, 3000);
+        }
+
+        function createConfetti() {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random() * 100 + 'vw';
+            c.style.top = '-10px';
+            c.style.backgroundColor = ['#7c3aed', '#fbbf24', '#3b82f6', '#10b981'][Math.floor(Math.random()*4)];
+            c.style.transform = `rotate(${Math.random() * 360}deg)`;
+            document.body.appendChild(c);
+            
+            const animation = c.animate([
+                { transform: `translate3d(0,0,0) rotate(0deg)`, opacity: 1 },
+                { transform: `translate3d(${(Math.random()-0.5)*200}px, 100vh, 0) rotate(${Math.random()*1000}deg)`, opacity: 0 }
+            ], {
+                duration: 2000 + Math.random() * 3000,
+                easing: 'cubic-bezier(0, .9, .57, 1)'
+            });
+            
+            animation.onfinish = () => c.remove();
+        }
+
+        function updateQuestProgress(questId, amount) {
+            const quest = state.quests.find(q => q.id === questId);
+            if (!quest || quest.status !== 'active') return;
+
+            quest.current += amount;
+            if (quest.current >= quest.goal) {
+                quest.current = quest.goal;
+                completeQuest(quest);
+            }
+        }
+
+        function completeQuest(quest) {
+            quest.status = 'completed';
+            state.currentUser.coins += quest.reward;
+            showToast("Quest Completed!", `${quest.name}: +${quest.reward} Coins`, "coin");
+            updateStats();
+        }
+
+        function toggleReaction(msgIdx, emoji) {
+            const msg = state.messages[state.currentChannel][msgIdx];
+            if (!msg.reactions[emoji]) {
+                msg.reactions[emoji] = 1;
+                state.currentUser.reactionsGiven++;
+                updateQuestProgress(2, 1);
+                showToast("Reaction Added", "You earned +2 XP!", "xp");
+                state.currentUser.xp += 2;
+            } else {
+                msg.reactions[emoji]++;
+            }
+            renderMessages();
+        }
+
+        function showToast(title, message, type) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            let icon = 'fa-info-circle';
+            if (type === 'xp') icon = 'fa-bolt';
+            if (type === 'coin') icon = 'fa-coins';
+            if (type === 'success') icon = 'fa-check-circle';
+
+            toast.innerHTML = `
+                <i class="fa-solid ${icon}"></i>
+                <div>
+                    <div style="font-weight: 700; font-size: 14px;">${title}</div>
+                    <div style="font-size: 12px; opacity: 0.8;">${message}</div>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // --- Simulated Chat ---
+        function simulateChat() {
+            setInterval(() => {
+                const randomMember = state.members[Math.floor(Math.random() * state.members.length)];
+                if (randomMember.status === 'offline' || randomMember.name === 'QuestBot') return;
+
+                const phrases = [
+                    "Anyone want to group up for a quest?",
+                    "Just reached a new level, feeling great!",
+                    "That last raid was intense.",
+                    "Check out my new avatar border!",
+                    "Does anyone have some spare Guild Coins?",
+                    "QuestChat is so much better than regular Discord.",
+                    "I'm close to becoming a Legend rank.",
+                    "Who's the highest level here?",
+                    "The community quest is almost done!",
+                    "Good morning everyone!"
+                ];
+
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                if (!state.messages[state.currentChannel]) state.messages[state.currentChannel] = [];
+                
+                state.messages[state.currentChannel].push({
+                    user: randomMember.name,
+                    text: phrases[Math.floor(Math.random() * phrases.length)],
+                    time: timeStr,
+                    reactions: {}
+                });
+
+                if (state.messages[state.currentChannel].length > 50) {
+                    state.messages[state.currentChannel].shift();
+                }
+
+                renderMessages();
+                
+                // Update community quest
+                state.communityQuest.current++;
+                updateStats();
+            }, 8000);
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('send-btn').addEventListener('click', sendMessage);
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        document.querySelectorAll('.server-icon[data-id]').forEach(icon => {
+            icon.addEventListener('click', () => switchServer(icon.dataset.id));
+        });
+
+        const questModal = document.getElementById('quest-modal');
+        document.getElementById('quest-toggle-btn').addEventListener('click', () => {
+            questModal.style.display = 'flex';
+            renderQuests();
+        });
+
+        document.getElementById('close-quest-modal').addEventListener('click', () => {
+            questModal.style.display = 'none';
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target === questModal) questModal.style.display = 'none';
+        });
+
+        document.querySelectorAll('.quest-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.quest-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                renderQuests(tab.dataset.tab);
+            });
+        });
+
+        // --- Initialization ---
+        function init() {
+            renderChannels();
+            renderMembers();
+            renderMessages();
+            updateStats();
+            simulateChat();
+            
+            showToast("Welcome Back!", "Ready for some new quests today?", "success");
+        }
+
+        init();
+
+    </script>
+</body>
+</html>
